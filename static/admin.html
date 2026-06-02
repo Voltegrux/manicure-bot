@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ManiBot · Панель управления</title>
+<script>
+// Stub so page works outside Telegram too (for portfolio/browser preview)
+window.Telegram = window.Telegram || { WebApp: { expand:()=>{}, setHeaderColor:()=>{}, setBackgroundColor:()=>{}, initData:'', initDataUnsafe:{} } };
+</script>
+<script src="https://telegram.org/js/telegram-web-app.js" onerror="console.warn('TG SDK not loaded')"></script>
+<style>
+:root {
+  --bg:        #0e0b14;
+  --surface:   #17121f;
+  --card:      #1e1829;
+  --card2:     #251e32;
+  --border:    rgba(180,150,220,.1);
+  --accent:    #c9a96e;
+  --accent-d:  #a8863f;
+  --accent-bg: rgba(201,169,110,.12);
+  --purple:    #9b7fa6;
+  --text:      #ede7f6;
+  --muted:     #7a6d88;
+  --muted2:    #9d8faa;
+  --green:     #72c99d;
+  --green-bg:  rgba(114,201,157,.14);
+  --red:       #e07878;
+  --red-bg:    rgba(224,120,120,.14);
+  --r:         14px;
+  --r-s:       9px;
+  --trans:     .2s ease;
+}
+
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+
+body{
+  background:var(--bg);color:var(--text);
+  font-family:-apple-system,'SF Pro Text','Inter',sans-serif;
+  font-size:14px;line-height:1.5;
+  min-height:100vh;overflow-x:hidden;
+}
+
+/* ── HEADER ── */
+.hdr{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 18px 12px;
+  background:var(--surface);
+  border-bottom:1px solid var(--border);
+  position:sticky;top:0;z-index:50;
+}
+.hdr-logo{display:flex;align-items:center;gap:10px}
+.hdr-icon{
+  width:36px;height:36px;border-radius:11px;
+  background:linear-gradient(135deg,var(--accent),var(--purple));
+  display:flex;align-items:center;justify-content:center;font-size:19px;
+}
+.hdr-title{font-size:16px;font-weight:700;letter-spacing:-.3px}
+.hdr-sub{font-size:11px;color:var(--muted);margin-top:1px}
+.demo-pill{
+  font-size:10px;font-weight:700;letter-spacing:.5px;
+  padding:3px 9px;border-radius:20px;
+  background:rgba(201,169,110,.18);color:var(--accent);
+  text-transform:uppercase;
+}
+
+/* ── TABS ── */
+.tabs{
+  display:flex;background:var(--surface);
+  border-bottom:1px solid var(--border);
+}
+.tab{
+  flex:1;padding:10px 6px 9px;
+  display:flex;flex-direction:column;align-items:center;gap:3px;
+  cursor:pointer;border-bottom:2px solid transparent;
+  opacity:.45;transition:all var(--trans);user-select:none;
+}
+.tab.on{opacity:1;border-bottom-color:var(--accent)}
+.tab-ico{font-size:19px}
+.tab-lbl{font-size:10px;font-weight:700;letter-spacing:.4px;text-transform:uppercase}
+
+/* ── PAGES ── */
+.content{padding:14px 14px 80px}
+.page{display:none}.page.on{display:block}
+
+/* ── PERIOD SELECTOR ── */
+.periods{display:flex;gap:7px;margin-bottom:16px}
+.p-btn{
+  flex:1;padding:8px 4px;border-radius:var(--r-s);
+  border:1px solid var(--border);background:transparent;
+  color:var(--muted);font-size:13px;font-weight:600;
+  cursor:pointer;transition:all var(--trans);font-family:inherit;
+}
+.p-btn.on{background:var(--accent-bg);border-color:var(--accent);color:var(--accent)}
+
+/* ── SECTION TITLE ── */
+.sec{
+  font-size:11px;font-weight:700;letter-spacing:1px;
+  text-transform:uppercase;color:var(--muted);margin-bottom:10px
+}
+
+/* ── STATS GRID ── */
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:14px}
+.s-card{
+  background:var(--card);border:1px solid var(--border);border-radius:var(--r);
+  padding:14px 13px;position:relative;overflow:hidden;
+}
+.s-card::after{
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,var(--accent) 0%,transparent 100%);
+}
+.s-ico{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:30px;opacity:.1}
+.s-lbl{font-size:10px;color:var(--muted);letter-spacing:.6px;text-transform:uppercase;margin-bottom:5px}
+.s-val{font-size:28px;font-weight:800;letter-spacing:-1px;line-height:1}
+.s-val.accent{color:var(--accent)}
+
+/* ── CARD ── */
+.card{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:var(--r);padding:14px;margin-bottom:12px;
+}
+
+/* ── POPULAR BARS ── */
+.bar-row{margin-bottom:9px}
+.bar-hdr{display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px}
+.bar-hdr span:last-child{color:var(--accent);font-weight:700}
+.bar-track{height:3px;background:var(--surface);border-radius:2px;overflow:hidden}
+.bar-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--purple));border-radius:2px;transition:width .9s ease}
+
+/* ── BOOKING ITEM (compact, in dashboard) ── */
+.bk-row{
+  display:flex;align-items:center;gap:11px;
+  padding:10px 0;border-bottom:1px solid var(--border);
+}
+.bk-row:last-child{border-bottom:none}
+.bk-time{font-size:14px;font-weight:800;min-width:42px;color:var(--accent)}
+.bk-info{flex:1}
+.bk-svc{font-size:13px;font-weight:600;margin-bottom:2px}
+.bk-client{font-size:12px;color:var(--muted)}
+
+/* ── BOOKING CARD (full, in bookings page) ── */
+.bk-card{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:var(--r);padding:13px;margin-bottom:9px;
+}
+.bk-card-hdr{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px}
+.bk-card-svc{font-size:15px;font-weight:700}
+.bk-card-meta{font-size:12px;color:var(--muted);margin-top:2px}
+.bk-actions{display:flex;gap:7px;margin-top:10px}
+
+/* ── STATUS BADGE ── */
+.badge{
+  display:inline-flex;align-items:center;
+  font-size:11px;font-weight:700;letter-spacing:.3px;
+  padding:3px 9px;border-radius:20px;
+}
+.b-confirmed{background:var(--green-bg);color:var(--green)}
+.b-cancelled{background:var(--red-bg);color:var(--red)}
+.b-completed{background:var(--accent-bg);color:var(--accent)}
+.b-pending{background:rgba(155,127,166,.18);color:var(--purple)}
+
+/* ── ACTION BUTTONS ── */
+.act{
+  padding:6px 14px;border:none;border-radius:20px;
+  font-size:12px;font-weight:700;cursor:pointer;
+  transition:opacity var(--trans);font-family:inherit;
+}
+.act:active{opacity:.65}
+.act-ok{background:var(--green-bg);color:var(--green)}
+.act-no{background:var(--red-bg);color:var(--red)}
+.act-edit{background:var(--accent-bg);color:var(--accent)}
+
+/* ── SERVICE CARD ── */
+.sv-card{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:var(--r);padding:13px;margin-bottom:9px;
+}
+.sv-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.sv-name{font-size:15px;font-weight:700}
+.sv-price{font-size:18px;font-weight:800;color:var(--accent)}
+.sv-meta{font-size:12px;color:var(--muted);margin-bottom:10px}
+.sv-actions{display:flex;gap:7px;align-items:center}
+
+/* ── TOGGLE ── */
+.toggle{
+  width:40px;height:22px;border-radius:11px;cursor:pointer;
+  background:rgba(255,255,255,.08);position:relative;transition:background .3s;flex-shrink:0;
+}
+.toggle.on{background:rgba(114,201,157,.35)}
+.toggle::after{
+  content:'';position:absolute;width:16px;height:16px;
+  background:var(--muted);border-radius:50%;top:3px;left:3px;transition:all .3s;
+}
+.toggle.on::after{left:21px;background:var(--green)}
+
+/* ── FORMS ── */
+.fgrp{margin-bottom:13px}
+.flbl{
+  display:block;font-size:11px;font-weight:700;letter-spacing:.4px;
+  text-transform:uppercase;color:var(--muted);margin-bottom:6px;
+}
+.finp{
+  width:100%;background:var(--surface);
+  border:1px solid var(--border);border-radius:var(--r-s);
+  padding:11px 14px;color:var(--text);font-size:14px;
+  font-family:inherit;outline:none;transition:border-color var(--trans);
+}
+.finp:focus{border-color:var(--accent)}
+.finp::placeholder{color:var(--muted)}
+textarea.finp{resize:vertical;min-height:72px}
+
+/* ── BUTTONS ── */
+.btn{
+  width:100%;padding:13px;border:none;border-radius:var(--r-s);
+  font-size:15px;font-weight:700;cursor:pointer;
+  transition:opacity var(--trans);font-family:inherit;
+}
+.btn:active{opacity:.8}
+.btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent-d));color:#1a1000}
+.btn-ghost{background:transparent;color:var(--accent);border:1px solid rgba(201,169,110,.3)}
+.btn-row{display:flex;gap:9px;margin-top:4px}
+.btn-row .btn{flex:1}
+
+/* ── DAYS GRID ── */
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-bottom:14px}
+.day-chip{
+  padding:8px 3px;background:var(--surface);
+  border:1px solid var(--border);border-radius:7px;
+  text-align:center;font-size:11px;font-weight:700;
+  cursor:pointer;transition:all var(--trans);color:var(--muted);user-select:none;
+}
+.day-chip.on{background:var(--accent-bg);border-color:var(--accent);color:var(--accent)}
+
+/* ── SLOT ITEM ── */
+.slot-item{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:10px 0;border-bottom:1px solid var(--border);
+}
+.slot-item:last-child{border-bottom:none}
+.slot-time{font-size:13px;font-weight:600}
+.slot-reason{font-size:11px;color:var(--muted);margin-top:2px}
+.btn-del{
+  background:var(--red-bg);color:var(--red);
+  border:none;padding:5px 13px;border-radius:20px;
+  font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;flex-shrink:0;
+}
+
+/* ── FAB ── */
+.fab{
+  position:fixed;bottom:18px;right:18px;
+  width:52px;height:52px;border-radius:16px;
+  background:linear-gradient(135deg,var(--accent),var(--accent-d));
+  display:flex;align-items:center;justify-content:center;
+  font-size:26px;color:#1a1000;font-weight:300;
+  box-shadow:0 6px 24px rgba(201,169,110,.4);
+  cursor:pointer;transition:transform var(--trans);user-select:none;z-index:40;
+}
+.fab:active{transform:scale(.9)}
+.fab.hidden{display:none}
+
+/* ── MODAL ── */
+.overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.75);
+  backdrop-filter:blur(5px);z-index:100;
+  display:none;align-items:flex-end;justify-content:center;
+}
+.overlay.open{display:flex}
+.modal{
+  background:var(--card);border-radius:20px 20px 0 0;
+  padding:18px 18px 30px;width:100%;
+  max-height:88vh;overflow-y:auto;
+  animation:up .28s ease;
+}
+@keyframes up{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.m-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+.m-title{font-size:17px;font-weight:700}
+.m-close{
+  width:30px;height:30px;border-radius:50%;
+  background:var(--surface);display:flex;align-items:center;justify-content:center;
+  cursor:pointer;font-size:16px;color:var(--muted);
+}
+
+/* ── TOAST ── */
+.toast{
+  position:fixed;bottom:76px;left:50%;
+  transform:translateX(-50%) translateY(16px);
+  background:var(--card2);border-radius:20px;
+  padding:9px 20px;font-size:13px;font-weight:600;
+  opacity:0;pointer-events:none;transition:all .25s;
+  z-index:200;white-space:nowrap;border:1px solid var(--border);
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast.ok{border-color:var(--green);color:var(--green)}
+.toast.err{border-color:var(--red);color:var(--red)}
+
+/* ── LOADING / EMPTY ── */
+.loading{display:flex;align-items:center;justify-content:center;gap:9px;padding:36px;color:var(--muted)}
+.spin{width:18px;height:18px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.empty{text-align:center;padding:40px 20px;color:var(--muted)}
+.empty-ico{font-size:44px;margin-bottom:10px}
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="hdr">
+  <div class="hdr-logo">
+    <div class="hdr-icon">💅</div>
+    <div>
+      <div class="hdr-title">ManiBot Admin</div>
+      <div class="hdr-sub" id="hdr-sub">Загрузка...</div>
+    </div>
+  </div>
+  <div class="demo-pill" id="demo-pill" style="display:none">DEMO</div>
+</div>
+
+<!-- Tabs -->
+<div class="tabs">
+  <div class="tab on" data-tab="dash">
+    <div class="tab-ico">📊</div>
+    <div class="tab-lbl">Дашборд</div>
+  </div>
+  <div class="tab" data-tab="bk">
+    <div class="tab-ico">📅</div>
+    <div class="tab-lbl">Записи</div>
+  </div>
+  <div class="tab" data-tab="svc">
+    <div class="tab-ico">💅</div>
+    <div class="tab-lbl">Услуги</div>
+  </div>
+  <div class="tab" data-tab="sch">
+    <div class="tab-ico">⚙️</div>
+    <div class="tab-lbl">Настройки</div>
+  </div>
+</div>
+
+<!-- CONTENT -->
+<div class="content">
+
+  <!-- ── DASHBOARD ── -->
+  <div class="page on" id="page-dash">
+    <div class="periods" id="stat-periods">
+      <button class="p-btn on" data-p="day">День</button>
+      <button class="p-btn" data-p="week">Неделя</button>
+      <button class="p-btn" data-p="month">Месяц</button>
+    </div>
+
+    <div class="stats" id="stats-grid">
+      <div class="s-card"><div class="s-ico">👥</div><div class="s-lbl">Клиентов</div><div class="s-val" id="st-users">—</div></div>
+      <div class="s-card"><div class="s-ico">📅</div><div class="s-lbl">Записей</div><div class="s-val" id="st-bk">—</div></div>
+      <div class="s-card"><div class="s-ico">❌</div><div class="s-lbl">Отмен</div><div class="s-val" id="st-cancel">—</div></div>
+      <div class="s-card"><div class="s-ico">💶</div><div class="s-lbl">Выручка</div><div class="s-val accent" id="st-rev">—</div></div>
+    </div>
+
+    <div class="card" id="popular-card" style="display:none">
+      <div class="sec">Топ услуг</div>
+      <div id="popular-list"></div>
+    </div>
+
+    <div class="card">
+      <div class="sec">Записи сегодня</div>
+      <div id="today-list"><div class="loading"><div class="spin"></div> Загрузка</div></div>
+    </div>
+  </div>
+
+  <!-- ── BOOKINGS ── -->
+  <div class="page" id="page-bk">
+    <div class="periods" id="bk-periods">
+      <button class="p-btn on" data-p="today">Сегодня</button>
+      <button class="p-btn" data-p="tomorrow">Завтра</button>
+      <button class="p-btn" data-p="week">Неделя</button>
+      <button class="p-btn" data-p="month">Месяц</button>
+    </div>
+    <div id="bk-list"><div class="loading"><div class="spin"></div> Загрузка</div></div>
+  </div>
+
+  <!-- ── SERVICES ── -->
+  <div class="page" id="page-svc">
+    <div id="svc-list"><div class="loading"><div class="spin"></div> Загрузка</div></div>
+  </div>
+
+  <!-- ── SCHEDULE ── -->
+  <div class="page" id="page-sch">
+    <div class="card">
+      <div class="sec">Рабочие часы</div>
+      <div style="display:flex;gap:10px">
+        <div class="fgrp" style="flex:1">
+          <label class="flbl">Начало</label>
+          <input class="finp" type="time" id="s-start" value="09:00">
+        </div>
+        <div class="fgrp" style="flex:1">
+          <label class="flbl">Конец</label>
+          <input class="finp" type="time" id="s-end" value="18:00">
+        </div>
+      </div>
+      <div class="fgrp">
+        <label class="flbl">Шаг слота (мин)</label>
+        <input class="finp" type="number" id="s-step" value="30" min="15" max="120" step="15">
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="sec">Рабочие дни</div>
+      <div class="days" id="days-grid">
+        <div class="day-chip on" data-d="0">Пн</div>
+        <div class="day-chip on" data-d="1">Вт</div>
+        <div class="day-chip on" data-d="2">Ср</div>
+        <div class="day-chip on" data-d="3">Чт</div>
+        <div class="day-chip on" data-d="4">Пт</div>
+        <div class="day-chip on" data-d="5">Сб</div>
+        <div class="day-chip" data-d="6">Вс</div>
+      </div>
+      <button class="btn btn-primary" id="btn-save-sch">Сохранить настройки</button>
+    </div>
+
+    <div class="card">
+      <div class="sec" style="margin-bottom:12px">Блокировки</div>
+      <div id="blocks-list"><div class="loading"><div class="spin"></div></div></div>
+      <button class="btn btn-ghost" style="margin-top:12px" id="btn-add-block">+ Добавить блокировку</button>
+    </div>
+  </div>
+
+</div><!-- /content -->
+
+<!-- FAB -->
+<div class="fab" id="fab" onclick="onFab()">+</div>
+
+<!-- ── MODAL: Add Service ── -->
+<div class="overlay" id="modal-svc">
+  <div class="modal">
+    <div class="m-hdr">
+      <div class="m-title" id="msvc-title">Новая услуга</div>
+      <div class="m-close" onclick="closeModal('modal-svc')">✕</div>
+    </div>
+    <input type="hidden" id="msvc-id">
+    <div class="fgrp">
+      <label class="flbl">Название</label>
+      <input class="finp" id="msvc-name" placeholder="Маникюр + гель-лак">
+    </div>
+    <div class="fgrp">
+      <label class="flbl">Описание (необязательно)</label>
+      <textarea class="finp" id="msvc-desc" placeholder="Краткое описание услуги"></textarea>
+    </div>
+    <div style="display:flex;gap:10px">
+      <div class="fgrp" style="flex:1">
+        <label class="flbl">Цена (€)</label>
+        <input class="finp" id="msvc-price" type="number" placeholder="35" min="0">
+      </div>
+      <div class="fgrp" style="flex:1">
+        <label class="flbl">Длительность (мин)</label>
+        <input class="finp" id="msvc-dur" type="number" placeholder="60" min="15">
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="saveService()">Сохранить</button>
+  </div>
+</div>
+
+<!-- ── MODAL: Add Blocked Slot ── -->
+<div class="overlay" id="modal-block">
+  <div class="modal">
+    <div class="m-hdr">
+      <div class="m-title">Заблокировать время</div>
+      <div class="m-close" onclick="closeModal('modal-block')">✕</div>
+    </div>
+    <div class="fgrp">
+      <label class="flbl">Начало</label>
+      <input class="finp" id="mbl-start" type="datetime-local">
+    </div>
+    <div class="fgrp">
+      <label class="flbl">Конец</label>
+      <input class="finp" id="mbl-end" type="datetime-local">
+    </div>
+    <div class="fgrp">
+      <label class="flbl">Причина (необязательно)</label>
+      <input class="finp" id="mbl-reason" placeholder="Отпуск, личные дела...">
+    </div>
+    <button class="btn btn-primary" onclick="saveBlock()">Заблокировать</button>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── Init ──────────────────────────────────────────────────────────────────────
+const tg = window.Telegram?.WebApp;
+if (tg) {
+  tg.expand();
+  try { tg.setHeaderColor('#17121f'); tg.setBackgroundColor('#0e0b14'); } catch(e){}
+}
+const initData = tg?.initData || '';
+const DEMO = !initData;
+
+if (DEMO) document.getElementById('demo-pill').style.display = 'flex';
+document.getElementById('hdr-sub').textContent = DEMO ? 'Демо-режим' : (tg?.initDataUnsafe?.user?.first_name || 'Администратор');
+
+// ── Demo data ──────────────────────────────────────────────────────────────────
+const D = {
+  stats: { total_users:142, confirmed:23, cancelled:3, revenue:580, popular:[
+    {title:'Маникюр + гель-лак',count:8},{title:'Маникюр без покрытия',count:6},
+    {title:'Педикюр',count:5},{title:'Наращивание',count:3}
+  ]},
+  bookings: [
+    {id:1,service:'Маникюр + гель-лак',client:'Анна М.',username:'anna_m',start_time:'2026-06-02T10:00:00Z',status:'confirmed'},
+    {id:2,service:'Педикюр',client:'Ольга С.',username:null,start_time:'2026-06-02T12:00:00Z',status:'confirmed'},
+    {id:3,service:'Наращивание',client:'Мария К.',username:'mariya_k',start_time:'2026-06-02T14:00:00Z',status:'completed'},
+    {id:4,service:'Маникюр без покрытия',client:'Светлана Д.',username:null,start_time:'2026-06-02T16:00:00Z',status:'cancelled'},
+  ],
+  services: [
+    {id:1,title:'Маникюр без покрытия',description:'Классический маникюр без лака',duration_minutes:60,price:25,is_active:true},
+    {id:2,title:'Маникюр + гель-лак',description:'Маникюр с покрытием гель-лаком',duration_minutes:90,price:35,is_active:true},
+    {id:3,title:'Наращивание',description:'Наращивание ногтей на типсы',duration_minutes:120,price:50,is_active:true},
+    {id:4,title:'Педикюр',description:'Аппаратный педикюр',duration_minutes:90,price:40,is_active:false},
+  ],
+  settings: {work_start_hour:9,work_start_minute:0,work_end_hour:18,work_end_minute:0,working_days:[0,1,2,3,4,5],slot_step_minutes:30},
+  blocks: [
+    {id:1,start_time:'2026-06-25T09:00:00Z',end_time:'2026-06-25T18:00:00Z',reason:'Отпуск'},
+  ],
+};
+
+// ── API ─────────────────────────────────────────────────────────────────────
+async function api(path, opts={}) {
+  if (DEMO) {
+    await new Promise(r=>setTimeout(r,300));
+    if (path.startsWith('/stats'))                  return D.stats;
+    if (/^\/bookings(\?|$)/.test(path))             return D.bookings;
+    if (/^\/services(\?|$)/.test(path))             return D.services;
+    if (path.startsWith('/settings'))               return D.settings;
+    if (path.startsWith('/blocked-slots')) return D.blocks;
+    return {ok:true};
+  }
+  const r = await fetch('/api'+path, {
+    ...opts,
+    headers:{'Content-Type':'application/json','X-Telegram-Init-Data':initData,...(opts.headers||{})},
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+
+// ── Toast ────────────────────────────────────────────────────────────────────
+let toastTimer;
+function showToast(msg, type='ok') {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.className = `toast show ${type}`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>{ el.className='toast'; }, 2500);
+}
+
+// ── Modal ────────────────────────────────────────────────────────────────────
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.overlay').forEach(o=>o.addEventListener('click',e=>{ if(e.target===o) o.classList.remove('open'); }));
+
+// ── Tabs ─────────────────────────────────────────────────────────────────────
+let curTab = 'dash';
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
+  const id = t.dataset.tab;
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));
+  document.querySelectorAll('.page').forEach(x=>x.classList.remove('on'));
+  t.classList.add('on');
+  document.getElementById('page-'+id).classList.add('on');
+  curTab = id;
+  const fab = document.getElementById('fab');
+  fab.classList.toggle('hidden', id==='dash'||id==='sch');
+  if (id==='bk') loadBookings();
+  else if (id==='svc') loadServices();
+  else if (id==='sch') loadSchedule();
+}));
+
+// ── FAB ──────────────────────────────────────────────────────────────────────
+function onFab() {
+  if (curTab==='svc') {
+    document.getElementById('msvc-id').value='';
+    document.getElementById('msvc-title').textContent='Новая услуга';
+    document.getElementById('msvc-name').value='';
+    document.getElementById('msvc-desc').value='';
+    document.getElementById('msvc-price').value='';
+    document.getElementById('msvc-dur').value='';
+    openModal('modal-svc');
+  }
+}
+document.getElementById('fab').classList.add('hidden'); // hidden on dashboard by default
+
+// ── DASHBOARD ────────────────────────────────────────────────────────────────
+let statPeriod = 'day';
+document.querySelectorAll('#stat-periods .p-btn').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('#stat-periods .p-btn').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on'); statPeriod = b.dataset.p;
+  loadStats();
+}));
+
+async function loadStats() {
+  try {
+    const s = await api('/stats?period='+statPeriod);
+    document.getElementById('st-users').textContent = s.total_users;
+    document.getElementById('st-bk').textContent = s.confirmed;
+    document.getElementById('st-cancel').textContent = s.cancelled;
+    document.getElementById('st-rev').textContent = s.revenue.toFixed(0)+'€';
+    if (s.popular?.length) {
+      const max = s.popular[0].count;
+      document.getElementById('popular-card').style.display='block';
+      document.getElementById('popular-list').innerHTML = s.popular.map(p=>`
+        <div class="bar-row">
+          <div class="bar-hdr"><span>${p.title}</span><span>${p.count}</span></div>
+          <div class="bar-track"><div class="bar-fill" style="width:${Math.round(p.count/max*100)}%"></div></div>
+        </div>`).join('');
+    }
+  } catch(e) { console.error(e); }
+}
+
+async function loadTodayBookings() {
+  try {
+    const bks = await api('/bookings?period=today');
+    const el = document.getElementById('today-list');
+    if (!bks.length) { el.innerHTML='<div class="empty"><div class="empty-ico">🗓</div>Записей нет</div>'; return; }
+    el.innerHTML = bks.map(b=>{
+      const t = new Date(b.start_time);
+      const hm = t.toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'});
+      return `<div class="bk-row">
+        <div class="bk-time">${hm}</div>
+        <div class="bk-info">
+          <div class="bk-svc">${b.service}</div>
+          <div class="bk-client">${b.client}${b.username?' · @'+b.username:''}</div>
+        </div>
+        ${statusBadge(b.status)}
+      </div>`;
+    }).join('');
+  } catch(e) { console.error(e); }
+}
+
+loadStats();
+loadTodayBookings();
+
+// ── BOOKINGS ─────────────────────────────────────────────────────────────────
+let bkPeriod = 'today';
+document.querySelectorAll('#bk-periods .p-btn').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('#bk-periods .p-btn').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on'); bkPeriod = b.dataset.p;
+  loadBookings();
+}));
+
+function statusBadge(s) {
+  const m = {confirmed:['b-confirmed','✅ Подтверждено'],cancelled:['b-cancelled','❌ Отменено'],completed:['b-completed','🏆 Завершено'],pending:['b-pending','⏳ Ожидание']};
+  const [cls,lbl] = m[s]||['b-pending',s];
+  return `<span class="badge ${cls}">${lbl}</span>`;
+}
+
+async function loadBookings() {
+  const el = document.getElementById('bk-list');
+  el.innerHTML = '<div class="loading"><div class="spin"></div> Загрузка</div>';
+  try {
+    const bks = await api('/bookings?period='+bkPeriod);
+    if (!bks.length) { el.innerHTML='<div class="empty"><div class="empty-ico">📅</div>Записей нет</div>'; return; }
+    el.innerHTML = bks.map(b=>{
+      const t = new Date(b.start_time);
+      const dt = t.toLocaleDateString('ru',{day:'2-digit',month:'2-digit'}) + ' ' + t.toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'});
+      const isActive = b.status==='confirmed'||b.status==='pending';
+      return `<div class="bk-card">
+        <div class="bk-card-hdr">
+          <div><div class="bk-card-svc">${b.service}</div><div class="bk-card-meta">📅 ${dt} · ${b.client}${b.username?' (@'+b.username+')':''}</div></div>
+          ${statusBadge(b.status)}
+        </div>
+        ${isActive?`<div class="bk-actions">
+          <button class="act act-ok" onclick="doBkAction(${b.id},'complete')">✅ Завершить</button>
+          <button class="act act-no" onclick="doBkAction(${b.id},'cancel')">❌ Отменить</button>
+        </div>`:''}
+      </div>`;
+    }).join('');
+  } catch(e) { el.innerHTML='<div class="empty">Ошибка загрузки</div>'; }
+}
+
+async function doBkAction(id, action) {
+  if (DEMO) { showToast(action==='cancel'?'Запись отменена':'Запись завершена'); loadBookings(); return; }
+  try {
+    await api(`/bookings/${id}/${action}`,{method:'POST'});
+    showToast(action==='cancel'?'❌ Запись отменена':'✅ Запись завершена');
+    loadBookings(); loadTodayBookings(); loadStats();
+  } catch(e) { showToast('Ошибка','err'); }
+}
+
+// ── SERVICES ─────────────────────────────────────────────────────────────────
+async function loadServices() {
+  const el = document.getElementById('svc-list');
+  el.innerHTML = '<div class="loading"><div class="spin"></div> Загрузка</div>';
+  try {
+    const svcs = await api('/services');
+    if (!svcs.length) { el.innerHTML='<div class="empty"><div class="empty-ico">💅</div>Услуг нет</div>'; return; }
+    el.innerHTML = svcs.map(s=>`
+      <div class="sv-card" id="svc-${s.id}">
+        <div class="sv-hdr">
+          <div class="sv-name">${s.title}</div>
+          <div class="sv-price">${s.price}€</div>
+        </div>
+        <div class="sv-meta">⏱ ${s.duration_minutes} мин${s.description ? ' · '+s.description : ''}</div>
+        <div class="sv-actions">
+          <div class="toggle ${s.is_active?'on':''}" onclick="toggleSvc(${s.id},this)" title="${s.is_active?'Активна':'Скрыта'}"></div>
+          <span style="font-size:12px;color:var(--muted);flex:1">${s.is_active?'Активна':'Скрыта'}</span>
+          <button class="act act-edit" onclick="editSvc(${s.id},'${escQ(s.title)}','${escQ(s.description||'')}',${s.price},${s.duration_minutes})">✏️ Ред.</button>
+          <button class="act act-no" onclick="deleteSvc(${s.id})">🗑</button>
+        </div>
+      </div>`).join('');
+  } catch(e) { el.innerHTML='<div class="empty">Ошибка загрузки</div>'; }
+}
+
+function escQ(s){ return s.replace(/'/g,"\\'"); }
+
+async function toggleSvc(id, el) {
+  if (DEMO) { el.classList.toggle('on'); return; }
+  try {
+    const r = await api(`/services/${id}/toggle`,{method:'POST'});
+    el.classList.toggle('on', r.is_active);
+    showToast(r.is_active?'✅ Услуга активирована':'❌ Услуга скрыта');
+  } catch(e) { showToast('Ошибка','err'); }
+}
+
+function editSvc(id,name,desc,price,dur) {
+  document.getElementById('msvc-id').value=id;
+  document.getElementById('msvc-title').textContent='Редактировать';
+  document.getElementById('msvc-name').value=name;
+  document.getElementById('msvc-desc').value=desc;
+  document.getElementById('msvc-price').value=price;
+  document.getElementById('msvc-dur').value=dur;
+  openModal('modal-svc');
+}
+
+async function saveService() {
+  const id = document.getElementById('msvc-id').value;
+  const body = {
+    title: document.getElementById('msvc-name').value.trim(),
+    description: document.getElementById('msvc-desc').value.trim()||null,
+    price: parseFloat(document.getElementById('msvc-price').value),
+    duration_minutes: parseInt(document.getElementById('msvc-dur').value),
+  };
+  if (!body.title||isNaN(body.price)||isNaN(body.duration_minutes)) { showToast('Заполните все поля','err'); return; }
+  if (DEMO) { closeModal('modal-svc'); showToast(id?'✅ Услуга обновлена':'✅ Услуга добавлена'); return; }
+  try {
+    if (id) await api(`/services/${id}`,{method:'PUT',body});
+    else await api('/services',{method:'POST',body});
+    closeModal('modal-svc');
+    showToast(id?'✅ Услуга обновлена':'✅ Услуга добавлена');
+    loadServices();
+  } catch(e) { showToast('Ошибка','err'); }
+}
+
+async function deleteSvc(id) {
+  if (!confirm('Удалить услугу?')) return;
+  if (DEMO) { showToast('🗑 Услуга удалена'); loadServices(); return; }
+  try {
+    await api(`/services/${id}`,{method:'DELETE'});
+    showToast('🗑 Услуга удалена');
+    loadServices();
+  } catch(e) { showToast('Ошибка','err'); }
+}
+
+// ── SCHEDULE ─────────────────────────────────────────────────────────────────
+async function loadSchedule() {
+  try {
+    const s = await api('/settings');
+    const sh = String(s.work_start_hour).padStart(2,'0');
+    const sm = String(s.work_start_minute).padStart(2,'0');
+    const eh = String(s.work_end_hour).padStart(2,'0');
+    const em = String(s.work_end_minute).padStart(2,'0');
+    document.getElementById('s-start').value = `${sh}:${sm}`;
+    document.getElementById('s-end').value = `${eh}:${em}`;
+    document.getElementById('s-step').value = s.slot_step_minutes;
+    document.querySelectorAll('#days-grid .day-chip').forEach(c=>{
+      c.classList.toggle('on', s.working_days.includes(parseInt(c.dataset.d)));
+    });
+  } catch(e) {}
+  loadBlocks();
+}
+
+document.querySelectorAll('#days-grid .day-chip').forEach(c=>{
+  c.addEventListener('click',()=>c.classList.toggle('on'));
+});
+
+document.getElementById('btn-save-sch').addEventListener('click', async ()=>{
+  const [sh,sm] = document.getElementById('s-start').value.split(':').map(Number);
+  const [eh,em] = document.getElementById('s-end').value.split(':').map(Number);
+  const days = [...document.querySelectorAll('#days-grid .day-chip.on')].map(c=>parseInt(c.dataset.d));
+  const step = parseInt(document.getElementById('s-step').value);
+  if (DEMO) { showToast('✅ Настройки сохранены'); return; }
+  try {
+    await api('/settings',{method:'POST',body:{work_start_hour:sh,work_start_minute:sm,work_end_hour:eh,work_end_minute:em,working_days:days,slot_step_minutes:step}});
+    showToast('✅ Настройки сохранены');
+  } catch(e) { showToast('Ошибка','err'); }
+});
+
+async function loadBlocks() {
+  const el = document.getElementById('blocks-list');
+  try {
+    const slots = await api('/blocked-slots');
+    if (!slots.length) { el.innerHTML='<div style="color:var(--muted);font-size:13px;padding:8px 0">Нет активных блокировок</div>'; return; }
+    el.innerHTML = slots.map(s=>`
+      <div class="slot-item">
+        <div>
+          <div class="slot-time">${fmtRange(s.start_time,s.end_time)}</div>
+          ${s.reason?`<div class="slot-reason">${s.reason}</div>`:''}
+        </div>
+        <button class="btn-del" onclick="deleteBlock(${s.id})">Удалить</button>
+      </div>`).join('');
+  } catch(e) {}
+}
+
+function fmtRange(a,b){
+  const fa = new Date(a), fb = new Date(b);
+  const d = d=>d.toLocaleDateString('ru',{day:'2-digit',month:'2-digit'});
+  const t = d=>d.toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'});
+  return `${d(fa)} ${t(fa)} — ${d(fb)} ${t(fb)}`;
+}
+
+document.getElementById('btn-add-block').addEventListener('click',()=>{
+  const now = new Date(); now.setMinutes(0,0,0);
+  const fmt = d=>d.toISOString().slice(0,16);
+  document.getElementById('mbl-start').value = fmt(now);
+  const end = new Date(now); end.setHours(end.getHours()+8);
+  document.getElementById('mbl-end').value = fmt(end);
+  document.getElementById('mbl-reason').value='';
+  openModal('modal-block');
+});
+
+async function saveBlock() {
+  const start = document.getElementById('mbl-start').value;
+  const end = document.getElementById('mbl-end').value;
+  const reason = document.getElementById('mbl-reason').value.trim()||null;
+  if (!start||!end) { showToast('Заполните время','err'); return; }
+  if (DEMO) { closeModal('modal-block'); showToast('🚫 Время заблокировано'); loadBlocks(); return; }
+  try {
+    await api('/blocked-slots',{method:'POST',body:{start_time:start,end_time:end,reason}});
+    closeModal('modal-block');
+    showToast('🚫 Время заблокировано');
+    loadBlocks();
+  } catch(e) { showToast('Ошибка','err'); }
+}
+
+async function deleteBlock(id) {
+  if (DEMO) { showToast('✅ Удалено'); loadBlocks(); return; }
+  try {
+    await api(`/blocked-slots/${id}`,{method:'DELETE'});
+    showToast('✅ Блокировка удалена');
+    loadBlocks();
+  } catch(e) { showToast('Ошибка','err'); }
+}
+</script>
+</body>
+</html>

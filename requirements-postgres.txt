@@ -1,0 +1,4 @@
+# Дополнительно для Docker / PostgreSQL
+-r requirements.txt
+asyncpg==0.30.0
+greenlet==3.1.1
